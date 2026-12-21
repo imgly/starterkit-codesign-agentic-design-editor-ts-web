@@ -12,6 +12,9 @@ type Backend = (request: Request) => Promise<Response | undefined>;
 /** Larger than any image the agent uploads to the gateway. */
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
 
+/** Past this, a refused body is no longer read: the connection closes on it. */
+const MAX_DRAINED_BYTES = 2 * MAX_BODY_BYTES;
+
 class TooLarge extends Error {}
 
 /** Answers a request the backend owns, or calls `next` for any other, its body unread. */
@@ -85,14 +88,20 @@ async function toRequest(
   const chunks: Buffer[] = [];
   let size = 0;
   if (hasBody) {
-    if (Number(req.headers['content-length'] ?? 0) > MAX_BODY_BYTES) {
-      throw new TooLarge();
-    }
+    const announced = Number(req.headers['content-length'] ?? 0);
+    if (announced > MAX_DRAINED_BYTES) throw new TooLarge();
+    // A refused body is read up to MAX_DRAINED_BYTES (RFC 9112 §9.6): closing on unread bytes resets the 413 away.
+    let refused = announced > MAX_BODY_BYTES;
     for await (const chunk of req) {
       size += (chunk as Buffer).length;
-      if (size > MAX_BODY_BYTES) throw new TooLarge();
-      chunks.push(chunk as Buffer);
+      if (size > MAX_BODY_BYTES && !refused) {
+        refused = true;
+        chunks.length = 0;
+      }
+      if (size > MAX_DRAINED_BYTES) break;
+      if (!refused) chunks.push(chunk as Buffer);
     }
+    if (refused) throw new TooLarge();
   }
   return new Request(url, {
     method: req.method,

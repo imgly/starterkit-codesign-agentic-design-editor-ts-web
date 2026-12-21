@@ -7,8 +7,8 @@ the agent makes appears as it makes it, and every change the person makes by han
 Use it as a starting point: copy the repo, keep what fits your product, replace the rest.
 
 > **Preview.** This kit uses `@imgly/codesign-sdk/browser` (the agent working on the editor's own engine), a preview
-> API that may still change between releases. It pins a release candidate of the SDK (`1.87.1-rc.1`). Expect small
-> code changes when you move to a final release.
+> API that may still change between releases. `package.json` pins the exact SDK version the kit was tested with.
+> Expect small code changes when you move to a newer one.
 
 ## What you need
 
@@ -35,7 +35,8 @@ license key and adds it to what the page sends to IMG.LY. The editor asks it for
 (`dev`, or `DEV_USER`).
 
 Other scripts: `npm run check` (type-check), `npm run build` and `npm run build:server` (see **Deploy it**),
-`npm run preview` (the built page with the backend, on your machine).
+`npm run build:site` (the page and the server: `build`, then `build:server`), `npm run preview` (the built page with
+the backend, on your machine).
 
 ## What you should see
 

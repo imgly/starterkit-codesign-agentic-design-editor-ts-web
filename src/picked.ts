@@ -16,7 +16,7 @@ export interface SelectionEngine {
     getKind(id: number): string;
     getType(id: number): string;
     getString(id: number, property: string): string;
-    getFill(id: number): number;
+    getFill(id: number): number | null;
     supportsFill(id: number): boolean;
     onSelectionChanged(callback: () => void): () => void;
   };
@@ -53,10 +53,12 @@ export function composerSelection(els: {
   const { list, engine, busy, person, thumbnail } = els;
   let picked: Picked[] = [];
 
-  const fillType = (id: number): string =>
-    engine.block.supportsFill(id)
-      ? engine.block.getType(engine.block.getFill(id))
-      : '';
+  const fillOf = (id: number) =>
+    engine.block.supportsFill(id) ? engine.block.getFill(id) : null;
+  const fillType = (id: number): string => {
+    const fill = fillOf(id);
+    return fill === null ? '' : engine.block.getType(fill);
+  };
   const describe = (id: number): Picked | undefined => {
     const type = engine.block.getType(id);
     if (type.endsWith('/scene')) return undefined;
@@ -68,11 +70,9 @@ export function composerSelection(els: {
   };
   const imageOf = (id: number): Promise<string | undefined> | undefined => {
     try {
-      if (!engine.block.supportsFill(id)) return undefined;
-      const uri = engine.block.getString(
-        engine.block.getFill(id),
-        'fill/image/imageFileURI'
-      );
+      const fill = fillOf(id);
+      if (fill === null) return undefined;
+      const uri = engine.block.getString(fill, 'fill/image/imageFileURI');
       if (uri === '') return undefined;
       return SCHEMES.test(uri) ? Promise.resolve(uri) : thumbnail(uri);
     } catch {

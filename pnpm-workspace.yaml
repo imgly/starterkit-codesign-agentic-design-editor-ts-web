@@ -1,6 +1,6 @@
 allowBuilds:
-  esbuild: true
   '@google/genai': false
+  esbuild: true
   protobufjs: false
 minimumReleaseAgeExclude:
   - '@imgly/codesign-sdk'

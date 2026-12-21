@@ -33,7 +33,7 @@ export async function createEditor(
   const cesdk = await CreativeEditorSDK.create(host, {
     license,
     baseURL: ENGINE_BASE_URL,
-    // cesdk-workaround: the export Worker refuses an upload's own scheme and drops the resolver behind it, so exports render on the main thread.
+    // The export Worker refuses an upload's own scheme and drops the resolver behind it, so exports render on the main thread.
     featureFlags: { exportWorker: false },
     ui: {
       baseURL: `https://cdn.img.ly/packages/imgly/cesdk-js/${CreativeEditorSDK.version}/assets/ui/`
