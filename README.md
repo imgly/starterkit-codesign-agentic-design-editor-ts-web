@@ -1,6 +1,6 @@
-# Live canvas: a design agent in CE.SDK's editor
+# Agentic Design Editor: a design agent in CE.SDK's editor
 
-Live canvas is CE.SDK's design editor with a chat beside it. **CE.SDK** is IMG.LY's design engine and editor. A person
+Agentic Design Editor is CE.SDK's design editor with a chat beside it. **CE.SDK** is IMG.LY's design engine and editor. A person
 describes a design in the chat, and a CoDesign design agent builds it on the canvas they are looking at. Every change
 the agent makes appears as it makes it, and every change the person makes by hand is what the agent sees next.
 
@@ -41,7 +41,7 @@ the backend, on your machine).
 ## What you should see
 
 The editor is on the right, the chat on the left. Try a prompt such as "An A3 poster for a summer party at the beach,
-8 pm". The agent may ask a question or two first. The first design takes about half a minute to a minute.
+8 pm". The agent may ask a question or two first. The first design takes about one to three minutes on the default model, CoDesign Fast; Claude Sonnet is faster.
 
 Under each reply, a line shows the model, its tokens, the estimated cost and the time. Pick the model in the chat box,
 next to the style picker.
@@ -97,7 +97,8 @@ The agent edits a design by writing short JavaScript programs against the engine
   code can still call your origin with the person's cookies and read or write that storage.
 - **`standard`**: in a sandboxed frame that reaches only the design: no page data, storage, cookies or network.
 
-Use `standard` when your page's origin serves endpoints that act on the person's cookies, such as your backend after
+To keep a level as the minimum whatever `?isolation=` says, set `VITE_AGENTIC_DESIGN_EDITOR_ISOLATION` (`worker` or
+`standard`) when you build. Use `standard` when your page's origin serves endpoints that act on the person's cookies, such as your backend after
 you add a sign-in. A prompt can come from an uploaded image or text, not only from the person.
 
 ### Storage
@@ -134,22 +135,26 @@ const executor = browserExecutor({
   engine: cesdk.engine, // the editor's engine: the agent edits the canvas
   // every export is charged through your backend
   metering: {
-    baseURL: meteringProxyURL(origin),
-    bearer: async () => 'any-string' // any value: your backend replaces it with the key
+    baseURL: session.meteringBaseURL,
+    bearer: session.getToken
   },
   isolation: edits.isolation // 'none', 'worker' or 'standard', from ?isolation=
 });
 const codesign = prepareCoDesign({
-  conversation: 'live-canvas',
+  conversation: 'agentic-design-editor',
   executors: executor,
   plugins: [],
   // model calls and generated images, through your backend
   gateway: {
-    baseURL: gatewayProxyURL(origin),
-    bearer: async () => 'any-string' // any value: your backend replaces it with the key
+    baseURL: session.gatewayBaseURL,
+    bearer: session.getToken
   }
 });
 ```
+
+`session` comes from `startSession()` (`shared/src/page/session.ts`): as shipped, this origin's `/gateway` and
+`/metering` routes, with a placeholder bearer that your backend replaces with the key. To send your users' own
+tokens, return them from its `getToken`.
 
 `src/main.ts` creates the agent with those tools and runs each turn (`createDesignAgent` is in
 `shared/src/runner/agent.ts`):
@@ -158,9 +163,9 @@ const codesign = prepareCoDesign({
 const agent = createDesignAgent({
   tools: design.codesign.tools,
   instructions: `${prefix(unit)}\n\n${design.codesign.instructions}`, // the kit's own lines first
-  gatewayBaseURL: gatewayProxyURL(location.origin),
+  gatewayBaseURL: session.gatewayBaseURL,
   model,
-  getApiKey: async () => 'any-string', // any value: your backend replaces it with the key
+  getApiKey: session.getToken,
   onEvent // tool calls, results and replies, for the chat
 });
 

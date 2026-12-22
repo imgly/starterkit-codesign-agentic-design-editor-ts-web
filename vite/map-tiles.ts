@@ -261,7 +261,7 @@ export function mapTiles(opts: { cacheDir: string }): Plugin {
   };
   const prefix = `/${TILES_PATH}/`;
   return {
-    name: 'live-canvas-map-tiles',
+    name: 'agentic-design-editor-map-tiles',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const path = (req.url ?? '').split('?')[0];

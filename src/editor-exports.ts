@@ -37,7 +37,7 @@ export function chargeEditorExports(
   deliver: Deliver = downloadBytes
 ): void {
   const fail = (err: unknown) => {
-    console.error('live canvas: the export failed', err);
+    console.error('agentic design editor: the export failed', err);
     cesdk.ui.showNotification({
       type: 'error',
       message: 'The file could not be made. Try again.'

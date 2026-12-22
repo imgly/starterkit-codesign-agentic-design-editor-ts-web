@@ -24,5 +24,5 @@ const site = siteHandler(env.SITE_DIR || 'dist');
 createServer((req, res) => void backend(req, res, () => site(req, res))).listen(
   port,
   host,
-  () => console.log(`live canvas: http://${host}:${port}/`)
+  () => console.log(`agentic design editor: http://${host}:${port}/`)
 );

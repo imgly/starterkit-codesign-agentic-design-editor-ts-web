@@ -58,7 +58,7 @@ const UNDO = 'ly.img.navigation.undoRedo';
 
 /** The app's engine settings for a design: the bottom controls' room, no crop by dragging the page, wheel scrolls. */
 const designSettingsPlugin = (): EnginePlugin => ({
-  name: 'ly.img.codesign.live-canvas.settings',
+  name: 'ly.img.codesign.agentic-design-editor.settings',
   version: '1.0.0',
   initialize({ engine }) {
     engine.editor.setSafeAreaInsets({ bottom: 56 });
@@ -87,7 +87,7 @@ export async function configureEditor(
   ]);
   cesdk.feature.enable('ly.img.layerList');
 
-  ui.registerComponent('live-canvas.layers.dock', ({ builder }) => {
+  ui.registerComponent('agentic-design-editor.layers.dock', ({ builder }) => {
     const open = ui.isPanelOpen(LAYERS_PANEL);
     builder.Button('open-layers', {
       label: 'Layers',
@@ -128,12 +128,12 @@ export async function configureEditor(
       ['ly.img.vector.shape']
     ),
     'ly.img.spacer',
-    'live-canvas.layers.dock'
+    'agentic-design-editor.layers.dock'
   ]);
 
   /** What the bar shows, kept where its components read it, so they draw again when it changes. */
-  const TITLE = 'live-canvas.title';
-  const CONNECTED = 'live-canvas.connected';
+  const TITLE = 'agentic-design-editor.title';
+  const CONNECTED = 'agentic-design-editor.connected';
   let shown = '';
   const retitle = () => {
     const title = page?.title()?.trim() || 'Untitled design';
@@ -143,7 +143,7 @@ export async function configureEditor(
   engine.editor.onHistoryUpdatedWithKind(retitle);
 
   ui.registerComponent(
-    'live-canvas.navigation.title',
+    'agentic-design-editor.navigation.title',
     ({ builder, experimental }) => {
       const { value: title } = experimental.global(TITLE, 'Untitled design');
       builder.Button('filename', {
@@ -154,7 +154,7 @@ export async function configureEditor(
     }
   );
   ui.registerComponent(
-    'live-canvas.navigation.file',
+    'agentic-design-editor.navigation.file',
     ({ builder, experimental }) => {
       const { value: connected } = experimental.global(CONNECTED, false);
       builder.Dropdown('file', {
@@ -185,9 +185,9 @@ export async function configureEditor(
     }
   );
   ui.setComponentOrder({ in: 'ly.img.navigation.bar' }, [
-    'live-canvas.navigation.title',
+    'agentic-design-editor.navigation.title',
     'ly.img.spacer',
-    'live-canvas.navigation.file'
+    'agentic-design-editor.navigation.file'
   ]);
   // Arranged on the canvas, as in the app: no Position in the inspector bar.
   ui.setComponentOrder(
@@ -207,7 +207,7 @@ export async function configureEditor(
         fileNameFor(page.title(), choice.extension)
       );
     } catch (err) {
-      console.error('live canvas: the export failed', err);
+      console.error('agentic design editor: the export failed', err);
       cesdk.ui.showNotification({
         type: 'error',
         message: 'The file could not be made. Try again.'
@@ -287,11 +287,11 @@ function mountBottomControls(cesdk: CreativeEditorSDK, host: HTMLElement) {
   controls.className = 'lc-controls';
   controls.innerHTML = `
     <div class="lc-slot lc-left">
-      <button class="lc-button" data-cy="live-canvas-undo" aria-label="Undo" title="Undo">${UNDO_ICON}<span>Undo</span></button>
-      <button class="lc-button" data-cy="live-canvas-redo" aria-label="Redo" title="Redo">${REDO_ICON}</button>
+      <button class="lc-button" data-cy="agentic-design-editor-undo" aria-label="Undo" title="Undo">${UNDO_ICON}<span>Undo</span></button>
+      <button class="lc-button" data-cy="agentic-design-editor-redo" aria-label="Redo" title="Redo">${REDO_ICON}</button>
     </div>
     <div class="lc-slot lc-right">
-      <button class="lc-button" data-cy="live-canvas-zoom" aria-haspopup="menu" aria-label="Zoom options"><span></span>${CHEVRON}</button>
+      <button class="lc-button" data-cy="agentic-design-editor-zoom" aria-haspopup="menu" aria-label="Zoom options"><span></span>${CHEVRON}</button>
       <div class="lc-menu" role="menu" aria-label="Zoom options" hidden></div>
     </div>`;
   const [undo, redo, zoom] = controls.querySelectorAll('button');

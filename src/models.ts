@@ -8,7 +8,7 @@ import {
   type GatewayModel
 } from './codesign-model.js';
 
-export const DEFAULT_MODEL = '@openrouter/anthropic/claude-opus-5.5';
+export const DEFAULT_MODEL = CODESIGN_MODEL_ID;
 
 export interface ModelOption {
   id: string;
@@ -53,7 +53,7 @@ export const agentModel = (
 ): string | GatewayModel =>
   id === CODESIGN_MODEL_ID ? codesignModel(gatewayBaseURL) : id;
 
-const KEY = 'live-canvas.model';
+const KEY = 'agentic-design-editor.model';
 
 export function storedModel(storage: Pick<Storage, 'getItem'>): string | null {
   try {

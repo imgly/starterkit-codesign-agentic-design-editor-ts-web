@@ -1,4 +1,4 @@
-# Styles for the live canvas
+# Styles for the Agentic Design Editor
 
 Each folder here is one style in the composer's style picker. Add a folder and it appears in the picker; no code changes.
 
@@ -24,7 +24,7 @@ description: One line the picker shows under the name.
 The rules the agent follows: colours (as hex), typefaces, sizes, layout, what to avoid.
 ```
 
-- `name` is the picker's label; `description` is the line under it. Both are required: a folder without them is left out, with a warning in the browser console. So is a SKILL.md that contains the text `</live-canvas-style>`, which the page uses to mark where a style ends.
+- `name` is the picker's label; `description` is the line under it. Both are required: a folder without them is left out, with a warning in the browser console. So is a SKILL.md that contains the text `</agentic-design-editor-style>`, which the page uses to mark where a style ends.
 - The folder name is the style's id. The page remembers the picked id across reloads; rename a folder and people's pick falls back to "No style".
 - This is the same frontmatter as the CoDesign SDK's own skills.
 

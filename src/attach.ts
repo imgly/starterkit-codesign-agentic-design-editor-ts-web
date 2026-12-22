@@ -89,7 +89,10 @@ export function composerFiles(els: {
       const kept = stored.then(
         (a) => ({ name: file.name, uri: a.meta!.uri! }),
         (err: unknown) => {
-          console.warn('live canvas: an attached image was not kept', err);
+          console.warn(
+            'agentic design editor: an attached image was not kept',
+            err
+          );
           say(`${file.name} could not be read as an image.`);
           drop(chip);
           return undefined;

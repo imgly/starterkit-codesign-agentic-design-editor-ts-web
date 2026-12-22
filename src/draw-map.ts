@@ -1,4 +1,4 @@
-// `liveCanvas.drawMap`: the photobook's map of where the photos were taken, drawn as editable shapes.
+// `agenticDesignEditor.drawMap`: the photobook's map of where the photos were taken, drawn as editable shapes.
 
 import { mapPaths, mapView, orderByTime, routePath } from './map.js';
 import { TILES_PATH, type Level, type Tile } from './map-tiles.js';
@@ -241,7 +241,7 @@ export function mapDrawer(
   };
 }
 
-/** `liveCanvas.drawMap` for the agent's edit code: it runs in this page, whichever runner runs the code. */
+/** `agenticDesignEditor.drawMap` for the agent's edit code: it runs in this page, whichever runner runs the code. */
 export function drawMapFor(
   engine: object,
   uploads: () => ChatUploads | undefined

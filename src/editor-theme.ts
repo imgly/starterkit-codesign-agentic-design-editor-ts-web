@@ -55,9 +55,13 @@ export function addEditorStyle(
   css: string
 ): void {
   const root = host.querySelector('.ubq-public')?.shadowRoot;
-  if (!root || root.querySelector(`style[data-live-canvas="${name}"]`)) return;
+  if (
+    !root ||
+    root.querySelector(`style[data-agentic-design-editor="${name}"]`)
+  )
+    return;
   const style = document.createElement('style');
-  style.dataset.liveCanvas = name;
+  style.dataset.agenticDesignEditor = name;
   style.textContent = css;
   root.appendChild(style);
 }
@@ -66,7 +70,7 @@ export function addEditorStyle(
 export function removeEditorStyle(host: HTMLElement, name: string): void {
   host
     .querySelector('.ubq-public')
-    ?.shadowRoot?.querySelector(`style[data-live-canvas="${name}"]`)
+    ?.shadowRoot?.querySelector(`style[data-agentic-design-editor="${name}"]`)
     ?.remove();
 }
 
@@ -81,7 +85,7 @@ const rgba = (hex: string) => {
 
 /** The canvas around the page is the engine's own clear colour: the scheme's base, kept in step with the theme. */
 export const canvasGroundPlugin = (): EnginePlugin => ({
-  name: 'ly.img.codesign.live-canvas.ground',
+  name: 'ly.img.codesign.agentic-design-editor.ground',
   version: '1.0.0',
   initialize({ engine }) {
     onTheme((theme) =>

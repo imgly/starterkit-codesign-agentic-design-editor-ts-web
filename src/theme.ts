@@ -5,7 +5,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 
 /** Its own key: New design forgets the design, never the look. */
-const KEY = 'live-canvas.theme';
+const KEY = 'agentic-design-editor.theme';
 const DARK = matchMedia('(prefers-color-scheme: dark)');
 
 /** A choice the browser refused to keep (a cross-site frame, a full quota): it lasts until the page closes. */

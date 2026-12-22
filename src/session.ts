@@ -13,12 +13,9 @@ import {
   type EditScope,
   type EditIsolation
 } from '@imgly/codesign-sdk/browser';
-import {
-  ENGINE_BASE_URL,
-  PROXY_BEARER,
-  gatewayProxyURL,
-  meteringProxyURL
-} from '../shared/src/config.js';
+import { ENGINE_BASE_URL } from '../shared/src/config.js';
+import { billingProxyURL } from '../shared/src/licence.js';
+import type { GatewaySession } from '../shared/src/page/session.js';
 
 import { UPLOADS_PLUGIN, uploadsPlugin, type ChatUploads } from './uploads.js';
 
@@ -48,9 +45,9 @@ export interface OneDesign {
 export async function openOneDesign(
   cesdk: CreativeEditorSDK,
   onExport: (file: UploadExportRequest) => void,
-  /** Where the page's backend answers `/gateway` and `/metering`; both hold the key, so the page sends a placeholder bearer. */
-  origin: string,
-  /** Where the agent's edit code runs, the page functions it may call (`liveCanvas.drawMap`). */
+  /** Where model calls, images and export charges go, and the bearer for each (`startSession`). */
+  session: GatewaySession,
+  /** Where the agent's edit code runs, the page functions it may call (`agenticDesignEditor.drawMap`). */
   edits: {
     isolation: EditIsolation;
     scope: EditScope;
@@ -64,8 +61,12 @@ export async function openOneDesign(
       engine: cesdk.engine,
       // Every export, the agent's and the File menu's, is claimed at the backend before it is delivered.
       metering: {
-        baseURL: meteringProxyURL(origin),
-        bearer: async () => PROXY_BEARER
+        // The billing proxy charges exports when the build names one; the Worker needs it absolute.
+        baseURL: new URL(
+          billingProxyURL() ?? session.meteringBaseURL,
+          location.href
+        ).href,
+        bearer: session.getToken
       },
       isolation: edits.isolation,
       editScope: edits.scope,
@@ -79,15 +80,15 @@ export async function openOneDesign(
     });
   opened.set(cesdk.engine, { executor, uploads });
   const codesign = prepareCoDesign({
-    conversation: 'live-canvas',
+    conversation: 'agentic-design-editor',
     executors: executor,
     plugins: [],
     // The judge loop records its verdict: edits clear it, and `export` notes a design it does not cover.
     scorecard: true,
     // asset_generate: a generated image is kept by the uploads source, like a photo the person added.
     gateway: {
-      baseURL: gatewayProxyURL(origin),
-      bearer: async () => PROXY_BEARER
+      baseURL: session.gatewayBaseURL,
+      bearer: session.getToken
     },
     uploadExport: async (file) => {
       onExport(file);

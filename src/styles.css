@@ -113,15 +113,20 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   padding: 18px 24px 10px;
 }
-/* As the app's title row shows it, in the chat's text colour in either theme. */
 .wordmark {
-  height: 20px;
-  width: auto;
-  flex: none;
-  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.head-actions .ghost:not(.icon) {
+  padding-inline: 10px;
 }
 .ghost {
   border: 1px solid var(--line);
@@ -129,6 +134,7 @@ button {
   padding: 5px 12px;
   border-radius: 999px;
   font-size: 13px;
+  white-space: nowrap;
   transition: background 150ms var(--ease);
 }
 .ghost:hover:not(:disabled) {
@@ -140,8 +146,9 @@ button {
 }
 .head-actions {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 /* As high as New design. */
 .theme {

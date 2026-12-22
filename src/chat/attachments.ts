@@ -2,7 +2,7 @@
 
 export interface Attached {
   name: string;
-  /** Its address in the upload library, `live-canvas-upload:…`. */
+  /** Its address in the upload library, `agentic-design-editor-upload:…`. */
   uri: string;
 }
 
@@ -10,7 +10,7 @@ export const MAX_ATTACH_BYTES = 25 * 1024 * 1024;
 
 const HEADER =
   "Attached photos (also in the person's uploads, `ly.img.image.upload`; place them by this uri):";
-const LINE = /^- (.+): (live-canvas-upload:\S+)$/;
+const LINE = /^- (.+): (agentic-design-editor-upload:\S+)$/;
 
 const TYPE_NAMES: Record<string, string> = {
   'image/jpeg': 'JPEG',

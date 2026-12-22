@@ -29,7 +29,7 @@ export function backendPlugin(env: BackendEnv): Plugin {
     if (problem !== undefined) throw new Error(problem);
   };
   return {
-    name: 'live-canvas-backend',
+    name: 'agentic-design-editor-backend',
     configureServer(server) {
       guard(server.config.server.host);
       server.middlewares.use(handler);

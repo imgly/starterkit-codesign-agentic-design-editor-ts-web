@@ -1,8 +1,8 @@
-// Live canvas: CE.SDK's editor with a chat beside it; the agent's tools run on the editor's own engine (a demo).
+// Agentic Design Editor: CE.SDK's editor with a chat beside it; the agent's tools run on the editor's own engine (a demo).
 
 import CreativeEditorSDK from '@cesdk/cesdk-js';
-import { PROXY_BEARER, gatewayProxyURL } from '../shared/src/config.js';
 import { editorLicenceFor } from '../shared/src/licence.js';
+import { startSession } from '../shared/src/page/session.js';
 import {
   createDesignAgent,
   type DesignAgent
@@ -23,7 +23,6 @@ import { drawMapFor } from './draw-map.js';
 import { createEditor } from './editor.js';
 import { deselectAll, setEditorLocked } from './lock.js';
 import {
-  adoptSingleDesign,
   deleteDesign,
   loadDesign,
   loadTiles,
@@ -81,16 +80,23 @@ import {
 import { sendSuggestion } from './chat/suggestions.js';
 
 // Not top-level await: a lazily loaded CE.SDK chunk imports from this one, and would wait for it forever.
-void start().catch((err: unknown) =>
-  console.error('live canvas: the page did not start', err)
-);
+void start().catch((err: unknown) => {
+  const app = document.querySelector<HTMLElement>('#app');
+  if (app !== null && app.dataset.state !== 'ready') {
+    app.classList.remove('booting');
+    app.dataset.state = 'failed';
+  }
+  console.error('agentic design editor: the page did not start', err);
+});
 
 async function start(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const debug = params.has('debug');
   const phase = (name: string) =>
     debug &&
-    console.info(`live canvas: ${name} at ${Math.round(performance.now())} ms`);
+    console.info(
+      `agentic design editor: ${name} at ${Math.round(performance.now())} ms`
+    );
 
   const $ = <T extends HTMLElement>(sel: string) =>
     document.querySelector<T>(sel)!;
@@ -189,25 +195,44 @@ async function start(): Promise<void> {
     }
   );
 
-  const fail = (message: string) => {
+  const fail = (message: string, cause?: unknown) => {
     $('#app').classList.remove('booting');
+    $('#app').dataset.state = 'failed';
     chat.error(message);
-    throw new Error(message);
+    throw new Error(message, { cause });
   };
 
-  const license = await editorLicenceFor(async () => PROXY_BEARER)().catch(
+  // Where model calls, images and export charges go, and as whom: this origin's routes, or a sign-in plugged in there.
+  const session = await startSession({
+    notice: (text, kind) =>
+      kind === 'error' ? chat.error(text) : chat.note(text),
+    mode: (text) => debug && console.info(`agentic design editor: ${text}`)
+  });
+  if (session === undefined) {
+    $('#app').classList.remove('booting');
+    $('#app').dataset.state = 'failed';
+    return;
+  }
+  const gateway = session.gatewayBaseURL;
+  if (session.outOfCredits !== undefined)
+    chat.outOfCredits(session.outOfCredits);
+
+  const license = await editorLicenceFor(session.getToken)().catch(
     (err: unknown) =>
       fail(
-        `The editor could not start: ${String(err instanceof Error ? err.message : err)}`
+        `The editor could not start: ${String(err instanceof Error ? err.message : err)}`,
+        err
       )
   );
-  const editor = await createEditor(host, license);
+  const cannotStart = (err: unknown) =>
+    fail(`The editor could not start: ${readableError(String(err))}`, err);
+  const editor = await createEditor(host, license).catch(cannotStart);
   const { cesdk } = editor;
   const engine = cesdk.engine;
   const base = recordKey(location.pathname, CreativeEditorSDK.version);
   phase('editor ready');
-  // The design open in this tab, kept for the next visit; an earlier version's one design becomes the first.
-  const CURRENT = `live-canvas.design:${base}`;
+  // The design open in this tab, kept for the next visit.
+  const CURRENT = `agentic-design-editor.design:${base}`;
   const remember = (id: string) => {
     try {
       localStorage.setItem(CURRENT, id);
@@ -223,10 +248,9 @@ async function start(): Promise<void> {
     }
   })();
   let current = kept ?? crypto.randomUUID();
-  if (kept === undefined) await adoptSingleDesign(base, current);
   remember(current);
   let key = designKey(base, current);
-  const saved = await loadDesign(key);
+  const saved = await loadDesign(key).catch(cannotStart);
   phase('saved design read');
   // Portrait from the start: most cards and invitations are, so the first build rarely turns the page.
   const newScene = () =>
@@ -234,13 +258,15 @@ async function start(): Promise<void> {
       mode: 'Design',
       page: { width: 148, height: 210, unit: 'Millimeter' }
     });
-  await newScene();
+  await newScene().catch(cannotStart);
 
   // The agent's edit code runs in the page by default; `?isolation=worker` or `?isolation=standard` moves it out.
   const isolation = isolationFrom(params.get('isolation'));
   const edits = {
     isolation,
-    scope: { liveCanvas: { drawMap: drawMapFor(engine, () => uploads()) } }
+    scope: {
+      agenticDesignEditor: { drawMap: drawMapFor(engine, () => uploads()) }
+    }
   } as const;
   /** The agent on `scene` (none: what is on the canvas now), loaded onto the canvas first. */
   const open = async (scene?: string) => {
@@ -253,7 +279,7 @@ async function start(): Promise<void> {
           mimeType: file.mimeType,
           bytes: file.bytes
         }),
-      location.origin,
+      session,
       edits
     );
   };
@@ -343,7 +369,10 @@ async function start(): Promise<void> {
         targetHeight: Math.max(1, Math.round(height * scale))
       })
       .catch((err: unknown) => {
-        console.warn('live canvas: no thumbnail for the reply card', err);
+        console.warn(
+          'agentic design editor: no thumbnail for the reply card',
+          err
+        );
         return undefined;
       });
     return {
@@ -352,19 +381,17 @@ async function start(): Promise<void> {
     };
   };
 
-  window.fetch = watchModelCalls(
-    window.fetch.bind(window),
-    gatewayProxyURL(location.origin),
-    () => turn?.retrying()
+  window.fetch = watchModelCalls(window.fetch.bind(window), gateway, () =>
+    turn?.retrying()
   );
   let agent: DesignAgent;
   const newAgent = (messages?: readonly unknown[]) =>
     createDesignAgent({
       tools: design.codesign.tools,
       instructions: `${prefix(engine.scene.getDesignUnit())}\n\n${design.codesign.instructions}`,
-      gatewayBaseURL: gatewayProxyURL(location.origin),
-      model: agentModel(picker.current(), gatewayProxyURL(location.origin)),
-      getApiKey: async () => PROXY_BEARER,
+      gatewayBaseURL: gateway,
+      model: agentModel(picker.current(), gateway),
+      getApiKey: session.getToken,
       ...(messages !== undefined ? { messages } : {}),
       onEvent(event) {
         switch (event.type) {
@@ -425,6 +452,7 @@ async function start(): Promise<void> {
   setPlaceholder();
   editor.fit();
   $('#app').classList.remove('booting');
+  $('#app').dataset.state = 'ready';
 
   // --- the person's edits between turns ------------------------------------------------------------------------------
   let busy = false;
@@ -465,7 +493,7 @@ async function start(): Promise<void> {
         });
       } catch (err) {
         console.warn(
-          'live canvas: the design was not kept for the next visit',
+          'agentic design editor: the design was not kept for the next visit',
           err
         );
       }
@@ -478,7 +506,10 @@ async function start(): Promise<void> {
       const text = pageEmpty() ? undefined : headline()?.trim();
       return text ? designName(text, []) : undefined;
     } catch (err) {
-      console.warn('live canvas: the design has no readable title now', err);
+      console.warn(
+        'agentic design editor: the design has no readable title now',
+        err
+      );
       return undefined;
     }
   };
@@ -510,7 +541,10 @@ async function start(): Promise<void> {
         targetHeight: Math.max(1, Math.round(height * scale))
       })
       .catch((err: unknown) => {
-        console.warn('live canvas: no picture for the design’s tile', err);
+        console.warn(
+          'agentic design editor: no picture for the design’s tile',
+          err
+        );
         return undefined;
       });
     await saveTile(base, {
@@ -520,7 +554,7 @@ async function start(): Promise<void> {
       size,
       ...(thumbnail !== undefined ? { thumbnail } : {})
     }).catch((err: unknown) =>
-      console.warn('live canvas: the design’s tile was not kept', err)
+      console.warn('agentic design editor: the design’s tile was not kept', err)
     );
   };
   engine.editor.onHistoryUpdatedWithKind((kind) => {
@@ -673,7 +707,7 @@ async function start(): Promise<void> {
         report = await agent
           .prompt(
             turnText(text, style, statedStyle(agent.messages())),
-            agentModel(turnModel, gatewayProxyURL(location.origin))
+            agentModel(turnModel, gateway)
           )
           // A stop is said in the turn's note, not as an error.
           .catch((err: unknown) => {
@@ -962,12 +996,13 @@ async function start(): Promise<void> {
   // A production build has no probes, unless it was built for the checks.
   if (
     debug &&
-    (import.meta.env.DEV || import.meta.env.VITE_LIVE_CANVAS_PROBES === '1')
+    (import.meta.env.DEV ||
+      import.meta.env.VITE_AGENTIC_DESIGN_EDITOR_PROBES === '1')
   ) {
     // Probes for scripted checks: drive the page without a model. Beside `drawMap`, which edits call.
-    const page = window as unknown as { liveCanvas?: object };
-    page.liveCanvas = {
-      ...page.liveCanvas,
+    const page = window as unknown as { agenticDesignEditor?: object };
+    page.agenticDesignEditor = {
+      ...page.agenticDesignEditor,
       cesdk,
       engine,
       codesign: design.codesign,

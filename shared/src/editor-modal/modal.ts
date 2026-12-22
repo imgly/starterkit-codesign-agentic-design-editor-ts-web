@@ -290,7 +290,11 @@ export function openEditorModal(
           color: 'accent',
           onClick: saveDesign
         },
-        { id: 'ly.img.close.navigationBar', onClick: leave }
+        {
+          id: 'ly.img.close.navigationBar',
+          // Dispose() inside the editor's own click logs an uncaught error.
+          onClick: () => queueMicrotask(leave)
+        }
       ]);
 
       await cesdk.actions.run('zoom.toPage', { page: 'first', autoFit: true });

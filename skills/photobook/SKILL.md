@@ -46,7 +46,7 @@ Paper #F2ECDF, ink #17202A, accent #E4572E. Each chapter opener gets a ground co
 - Polaroids: `polaroid` w 80–86 for a pair, rotation ±0.05–0.07 rad, alternate signs; label: a file-name date or none
 - Chapter opener: ground colour, title, three palette dots at y 180 from its photos' colours, a motif
 
-- Map (2+ photos with GPS, once per book): `const m = await liveCanvas.drawMap({ page: mapPage, photos: [A.p1, …], x, y, width, height })`, `mapPage` being the id `page(…)` returned (not the helper `page` itself), draws one group `map` (no frame: the whole page) and returns `dots` (`{ photo, x, y }` in time order); never pass coordinates. Labels only by the place rules.
+- Map (2+ photos with GPS, once per book): `const m = await agenticDesignEditor.drawMap({ page: mapPage, photos: [A.p1, …], x, y, width, height })`, `mapPage` being the id `page(…)` returned (not the helper `page` itself), draws one group `map` (no frame: the whole page) and returns `dots` (`{ photo, x, y }` in time order); never pass coordinates. Labels only by the place rules.
 
 Motifs: the style's SVG files, placed with `art` only when their subject is in the photos, at most one per page, never posing as data.
 

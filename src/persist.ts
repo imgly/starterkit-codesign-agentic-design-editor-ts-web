@@ -8,7 +8,7 @@ export interface SavedDesign {
   savedAt: number;
 }
 
-const DB = 'live-canvas';
+const DB = 'agentic-design-editor';
 const STORE = 'designs';
 
 export function recordKey(pathname: string, cesdkVersion: string): string {
@@ -77,17 +77,3 @@ export const deleteDesign = (base: string, id: string) =>
     s.delete(designKey(base, id));
     return one(s.delete(cardKey(base, id)));
   });
-
-/** The one design an earlier version kept at the page's own key becomes the design `id`, in one transaction. */
-export const adoptSingleDesign = (base: string, id: string) =>
-  run<boolean>('readwrite', (s) => {
-    let adopted = false;
-    const req = s.get(base);
-    req.onsuccess = () => {
-      if (req.result === undefined) return;
-      s.put(req.result, designKey(base, id));
-      s.delete(base);
-      adopted = true;
-    };
-    return () => adopted;
-  }).catch(() => false);

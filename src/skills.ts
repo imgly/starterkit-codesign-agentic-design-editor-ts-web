@@ -14,7 +14,7 @@ export interface Skill {
   files: Array<{ path: string; url: string }>;
 }
 
-const TAG = 'live-canvas-style';
+const TAG = 'agentic-design-editor-style';
 const FOLDER = /(?:^|\/)skills\/([^/]+)\/(.+)$/;
 
 /**
@@ -32,12 +32,14 @@ export function skillsFrom(
     const meta = parseSkillFrontmatter(text);
     if (id === undefined || meta === null) {
       console.warn(
-        `live canvas: ${path} is left out: it needs a frontmatter with name and description`
+        `agentic design editor: ${path} is left out: it needs a frontmatter with name and description`
       );
       continue;
     }
     if (text.includes(`</${TAG}>`)) {
-      console.warn(`live canvas: ${path} is left out: it contains </${TAG}>`);
+      console.warn(
+        `agentic design editor: ${path} is left out: it contains </${TAG}>`
+      );
       continue;
     }
     const files = Object.entries(urls)
@@ -59,7 +61,7 @@ export function skillsFrom(
   return skills.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const KEY = 'live-canvas.style';
+const KEY = 'agentic-design-editor.style';
 
 /** The kept pick while its folder is still there; else none. */
 export function startStyle(

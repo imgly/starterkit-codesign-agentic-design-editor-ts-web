@@ -1,5 +1,5 @@
 // The person's uploads and the agent's generated images as one session source, so the agent finds them; kept in Cache
-// Storage as `live-canvas-upload:<id>`.
+// Storage as `agentic-design-editor-upload:<id>`.
 
 import type {
   AssetDefinition,
@@ -21,10 +21,10 @@ const keptFacts = (meta: AssetDefinition['meta']): PhotoFacts => ({
     : {})
 });
 
-export const UPLOAD_SCHEME = 'live-canvas-upload';
-export const UPLOADS_PLUGIN = 'ly.img.codesign.live-canvas-uploads';
+export const UPLOAD_SCHEME = 'agentic-design-editor-upload';
+export const UPLOADS_PLUGIN = 'ly.img.codesign.agentic-design-editor-uploads';
 
-const CACHE = 'live-canvas-uploads';
+const CACHE = 'agentic-design-editor-uploads';
 const INDEX = '/uploads.json';
 const keyOf = (id: string) => `/uploads/${encodeURIComponent(id)}`;
 const own = (id: string) => `${UPLOAD_SCHEME}:${encodeURIComponent(id)}`;
@@ -162,7 +162,7 @@ export function uploadsPlugin(): EnginePlugin & {
             }
           };
         } catch (err) {
-          console.warn('live canvas: an upload was not kept', err);
+          console.warn('agentic design editor: an upload was not kept', err);
           return undefined;
         }
       };

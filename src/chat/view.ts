@@ -24,7 +24,7 @@ import { splitSuggestions } from './suggestions.js';
 
 const REVEAL_FRAME_MS = 28;
 /** Sent (bubbling) by something the person opens in the chat: it opens downwards instead of pushing the chat up. */
-const HOLD = 'live-canvas-chat-hold';
+const HOLD = 'agentic-design-editor-chat-hold';
 
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -78,6 +78,11 @@ export interface Turn {
   end(opts?: { stopped?: boolean; meta?: string }): Promise<void>;
 }
 
+export interface CreditsNotice {
+  text: string;
+  link?: { href: string; text: string };
+}
+
 export interface WaitingMessage {
   /** It is sent now: it leaves the waiting list and shows as a normal message. */
   remove(): void;
@@ -95,6 +100,8 @@ export class ChatView {
   private lastUser: string | undefined;
   /** Object URLs of thumbnails and downloads, freed when the chat is cleared. */
   private readonly urls: string[] = [];
+  /** What used-up credits say: the kit's notice, or the session's own. */
+  private credits: CreditsNotice = { text: CREDITS_NOTICE };
 
   constructor(
     root: HTMLElement,
@@ -186,13 +193,20 @@ export class ChatView {
     return row;
   }
 
+  /** The session's words for used-up credits, with where to get more. */
+  outOfCredits(notice: CreditsNotice): void {
+    this.credits = notice;
+  }
+
   note(text: string): void {
     this.add(el('div', 'note', text));
   }
 
   error(message: string): void {
     this.leaveEmpty();
-    this.add(creditsUsedUp(message) ? creditsCard() : errorCard(message));
+    this.add(
+      creditsUsedUp(message) ? creditsCard(this.credits) : errorCard(message)
+    );
   }
 
   /** A message typed while the agent works: it waits below the turn and is sent when the turn ends. */
@@ -475,7 +489,7 @@ export class ChatView {
       },
       error: (message, modelCall = false) => {
         if (creditsUsedUp(message)) {
-          add(creditsCard());
+          add(creditsCard(this.credits));
           return;
         }
         const { message: text, retry } = errorForPerson(message, modelCall);
@@ -725,9 +739,16 @@ function errorCard(message: string): HTMLElement {
 }
 
 /** Used-up credits are no failure to retry: a calm notice, shown again on each send that meets them. */
-function creditsCard(): HTMLElement {
-  const card = el('div', 'card notice', CREDITS_NOTICE);
+function creditsCard({ text, link }: CreditsNotice): HTMLElement {
+  const card = el('div', 'card notice', text);
   card.setAttribute('role', 'status');
+  if (link !== undefined) {
+    const a = el('a', undefined, link.text);
+    a.href = link.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    card.append(' ', a);
+  }
   return card;
 }
 
